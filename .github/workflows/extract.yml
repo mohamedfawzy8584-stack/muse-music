@@ -1,0 +1,34 @@
+name: Extract project
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and inspect project
+        run: |
+          unzip -o Muse_Music_GitHub.zip
+          echo '--- files ---'
+          find music-app -type f | sort | head -n 300
+          echo '--- build workflow ---'
+          cat music-app/.github/workflows/build-apk.yml 2>/dev/null || cat music-app/.github/workflows/build-apk.yaml 2>/dev/null || echo 'no build workflow found in zip'
+          echo '--- pubspec ---'
+          cat music-app/pubspec.yaml 2>/dev/null || echo 'no pubspec found'
+      - name: Move project to root except workflow file
+        run: |
+          rm -f music-app/.github/workflows/build-apk.yml music-app/.github/workflows/build-apk.yaml
+          shopt -s dotglob
+          mv music-app/* ./
+          rm -rf music-app Muse_Music_GitHub.zip __MACOSX
+          ls -la
+      - name: Commit extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status
+          git commit -m "Extract Muse Music project from zip, except workflow file" || echo "nothing to commit"
+          git push
