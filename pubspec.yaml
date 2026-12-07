@@ -14,7 +14,6 @@ dependencies:
   just_audio_background: ^0.0.1-beta.17
   http: ^1.2.2
   shared_preferences: ^2.3.2
-  on_audio_query: ^2.9.0
   permission_handler: ^11.3.1
 
 dev_dependencies:

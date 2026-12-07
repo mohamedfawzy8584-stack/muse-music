@@ -67,7 +67,7 @@ jobs:
 ## التقنية
 
 - `just_audio` + `just_audio_background` — التشغيل والتشغيل في الخلفية
-- `on_audio_query` + `permission_handler` — ملفات الموبايل والإذن
+- `dart:io` filesystem scan + `permission_handler` — ملفات الموبايل والإذن (من غير on_audio_query، لأنه بيمنع البناء مع AGP 8)
 - `shared_preferences` — المفضلة وقوائم التشغيل (محلية)
 - `http` — iTunes Search API (مجاني، من غير مفتاح) + Jamendo API + Internet Archive (موسيقى مجانية كاملة)
 

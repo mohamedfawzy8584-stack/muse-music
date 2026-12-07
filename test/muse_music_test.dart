@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muse_music/models/song.dart';
 import 'package:muse_music/services/archive_api.dart';
 import 'package:muse_music/services/itunes_api.dart';
 import 'package:muse_music/services/jamendo_api.dart';
 import 'package:muse_music/services/library_store.dart';
+import 'package:muse_music/services/local_music.dart';
 import 'package:muse_music/services/queue_manager.dart';
 
 Song sampleSong(String id, {String title = 'أغنية'}) => Song(
@@ -257,6 +260,57 @@ void main() {
       final second = LibraryStore(store: memory);
       await second.load();
       expect(second.isFavorite(sampleSong('9')), isTrue);
+    });
+  });
+
+  group('LocalMusicService (filesystem scan, no on_audio_query)', () {
+    test('parses "Artist - Title" file names', () {
+      final parsed =
+          LocalMusicService.parseFileName('عمرو دياب - تملي معاك.mp3');
+      expect(parsed.artist, 'عمرو دياب');
+      expect(parsed.title, 'تملي معاك');
+    });
+
+    test('plain file name keeps the name as title', () {
+      final parsed = LocalMusicService.parseFileName('اغنية.mp3');
+      expect(parsed.artist, 'فنان غير معروف');
+      expect(parsed.title, 'اغنية');
+    });
+
+    test('scans a folder for audio files, skips the rest, sorts by title',
+        () async {
+      final dir = await Directory.systemTemp.createTemp('muse_music_test');
+      try {
+        final music = Directory('${dir.path}/Music')..createSync();
+        File('${music.path}/عمرو دياب - تملي معاك.mp3')
+            .writeAsStringSync('fake');
+        File('${music.path}/اغنية ثانية.m4a').writeAsStringSync('fake');
+        File('${music.path}/صورة.jpg').writeAsStringSync('fake');
+        File('${dir.path}/في الجذر.wav').writeAsStringSync('fake');
+
+        final service = LocalMusicService(
+          scanRoots: [music.path],
+          shallowRoots: [dir.path],
+        );
+        final songs = await service.loadLocalSongs();
+        expect(songs, hasLength(3));
+        expect(songs.map((s) => s.title),
+            ['اغنية ثانية', 'تملي معاك', 'في الجذر']);
+        expect(songs.every((s) => s.isLocal && !s.isPreview), isTrue);
+        expect(songs.every((s) => s.isFullSong), isTrue);
+        expect(songs.first.artist, 'فنان غير معروف');
+        expect(songs[1].artist, 'عمرو دياب');
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    });
+
+    test('missing folders scan to an empty list', () async {
+      final service = LocalMusicService(
+        scanRoots: ['/no/such/folder/music'],
+        shallowRoots: ['/no/such/folder'],
+      );
+      expect(await service.loadLocalSongs(), isEmpty);
     });
   });
 }
