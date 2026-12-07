@@ -3,6 +3,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import 'screens/discover_screen.dart';
 import 'screens/favorites_screen.dart';
+import 'screens/full_songs_screen.dart';
 import 'screens/local_screen.dart';
 import 'screens/player_screen.dart';
 import 'screens/playlists_screen.dart';
@@ -91,6 +92,7 @@ class _HomeShellState extends State<HomeShell> {
     final state = widget.state;
     final pages = [
       DiscoverScreen(state: state),
+      FullSongsScreen(state: state),
       LocalScreen(state: state),
       PlaylistsScreen(state: state),
       FavoritesScreen(state: state),
@@ -121,6 +123,8 @@ class _HomeShellState extends State<HomeShell> {
         onTap: (i) => setState(() => _tab = i),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'اكتشف'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.music_note), label: 'كاملة'),
           BottomNavigationBarItem(
               icon: Icon(Icons.library_music), label: 'موسيقاي'),
           BottomNavigationBarItem(

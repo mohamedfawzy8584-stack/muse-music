@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:muse_music/models/song.dart';
+import 'package:muse_music/services/archive_api.dart';
 import 'package:muse_music/services/itunes_api.dart';
+import 'package:muse_music/services/jamendo_api.dart';
 import 'package:muse_music/services/library_store.dart';
 import 'package:muse_music/services/queue_manager.dart';
 
@@ -112,6 +114,106 @@ void main() {
       final next = q.next();
       expect(next, isNotNull);
       expect(next, isNot(first));
+    });
+  });
+
+  group('Jamendo parsing (full songs)', () {
+    test('parses tracks to full-length songs', () {
+      const body = '''
+      {
+        "headers": {"status": "success", "code": 0, "error_message": "", "warnings": "", "results_count": 2},
+        "results": [
+          {"id": 123, "name": "أغنية كاملة", "artist_name": "فنان حر",
+           "album_name": "ألبوم حر", "album_image": "https://example.com/c.jpg",
+           "audio": "https://example.com/c.mp3", "duration": 187},
+          {"id": 124, "name": "بدون صوت", "artist_name": "فنان",
+           "album_name": "", "album_image": "", "audio": "", "duration": 200}
+        ]
+      }''';
+      final songs = JamendoApi.parseTracksResponse(body);
+      // The entry without an audio URL is dropped.
+      expect(songs, hasLength(1));
+      expect(songs.first.title, 'أغنية كاملة');
+      expect(songs.first.isPreview, isFalse);
+      expect(songs.first.isFullSong, isTrue);
+      expect(songs.first.source, 'jamendo');
+      expect(songs.first.durationMs, 187000);
+      expect(songs.first.durationLabel, '3:07');
+      expect(songs.first.sourceLabel, 'أغنية كاملة');
+    });
+
+    test('a failed Jamendo response throws so the caller can fall back', () {
+      const body = '''
+      {
+        "headers": {"status": "failed", "code": 5,
+          "error_message": "Jamendo Api Invalid Client Id Error",
+          "warnings": "", "results_count": 0},
+        "results": []
+      }''';
+      expect(() => JamendoApi.parseTracksResponse(body), throwsException);
+    });
+
+    test('same numeric id from iTunes and Jamendo are different songs', () {
+      final itunes = sampleSong('5');
+      final jamendo = Song(
+        id: '5',
+        title: 'أغنية',
+        artist: 'فنان',
+        album: '',
+        artworkUrl: '',
+        audioUrl: 'https://example.com/5.mp3',
+        durationMs: 180000,
+        source: 'jamendo',
+      );
+      expect(itunes.key, isNot(jamendo.key));
+      expect(itunes, isNot(jamendo));
+      final restored = Song.fromJson(jamendo.toJson());
+      expect(restored, equals(jamendo));
+      expect(restored.source, 'jamendo');
+    });
+  });
+
+  group('Internet Archive parsing (fallback full songs)', () {
+    test('parses search docs and picks the MP3 from metadata', () {
+      const searchBody = '''
+      {"response": {"numFound": 1, "docs": [
+        {"identifier": "test-item", "title": "ألبوم مجاني",
+         "creator": "فنان حر"}
+      ]}}''';
+      final docs = ArchiveApi.parseSearchResponse(searchBody);
+      expect(docs, hasLength(1));
+      expect(docs.first['identifier'], 'test-item');
+
+      const metaBody = '''
+      {"files": [
+        {"name": "test-item_cover.jpg", "format": "JPEG"},
+        {"name": "song1.mp3", "format": "VBR MP3", "length": "245.5"}
+      ]}''';
+      final song = ArchiveApi.parseMetadata(
+        identifier: 'test-item',
+        title: 'ألبوم مجاني',
+        artist: 'فنان حر',
+        body: metaBody,
+      );
+      expect(song, isNotNull);
+      expect(song!.audioUrl,
+          'https://archive.org/download/test-item/song1.mp3');
+      expect(song.durationMs, 245000);
+      expect(song.isFullSong, isTrue);
+      expect(song.source, 'archive');
+    });
+
+    test('metadata without an MP3 returns null', () {
+      const metaBody = '''
+      {"files": [{"name": "cover.jpg", "format": "JPEG"}]}''';
+      expect(
+          ArchiveApi.parseMetadata(
+            identifier: 'x',
+            title: 't',
+            artist: 'a',
+            body: metaBody,
+          ),
+          isNull);
     });
   });
 

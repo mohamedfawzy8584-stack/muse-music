@@ -35,7 +35,7 @@ class SongTile extends StatelessWidget {
       title: Text(song.title,
           maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        '${song.artist}${song.isPreview ? ' • معاينة 30 ثانية' : ''}',
+        '${song.artist} • ${song.sourceLabel}',
         maxLines: 1, overflow: TextOverflow.ellipsis,
       ),
       trailing: Row(

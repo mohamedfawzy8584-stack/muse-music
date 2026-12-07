@@ -77,7 +77,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'الأغاني هنا معاينة 30 ثانية من iTunes — مجانية ومن غير اشتراك. الأغاني الكاملة من ملفات موبايلك في تبويب "موسيقاي".',
+                      'الأغاني هنا معاينة 30 ثانية من iTunes — مجانية ومن غير اشتراك. الأغاني الكاملة المجانية في تبويب "كاملة"، والأغاني الكاملة من ملفات موبايلك في تبويب "موسيقاي".',
                       style: TextStyle(fontSize: 12, color: Colors.white70),
                     ),
                   ),
