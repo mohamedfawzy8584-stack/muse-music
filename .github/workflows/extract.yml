@@ -10,18 +10,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unzip and inspect project
         run: |
-          unzip -o Muse_Music_GitHub.zip
+          unzip -q -o Muse_Music_GitHub.zip
           echo '--- files ---'
-          find music-app -type f | sort | head -n 300
+          find music-app -type f -not -path '*/ephemeral/*' -not -path '*/.plugin_symlinks/*' -not -path '*/build/*' | sort
           echo '--- build workflow ---'
           cat music-app/.github/workflows/build-apk.yml 2>/dev/null || cat music-app/.github/workflows/build-apk.yaml 2>/dev/null || echo 'no build workflow found in zip'
           echo '--- pubspec ---'
           cat music-app/pubspec.yaml 2>/dev/null || echo 'no pubspec found'
       - name: Move project to root except workflow file
         run: |
-          rm -f music-app/.github/workflows/build-apk.yml music-app/.github/workflows/build-apk.yaml
-          shopt -s dotglob
-          mv music-app/* ./
+          cp -a music-app/. ./
+          rm -f .github/workflows/build-apk.yml .github/workflows/build-apk.yaml
+          rm -f android/local.properties
           rm -rf music-app Muse_Music_GitHub.zip __MACOSX
           ls -la
       - name: Commit extracted files
